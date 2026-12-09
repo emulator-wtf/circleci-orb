@@ -4,4 +4,8 @@
 # - "Made `thingamajig` faster, read more [here](https://example.com)."
 #
 # (Markdown is supported and encouraged)
-unreleased: []
+unreleased:
+- "New: added `run_tests` parameters for test targets, library tests, flaky test retries, secret environment variables, file caching, video recording, DNS, egress tunnel and proxy."
+- "New: `environment_variables` and `outputs` also accept one entry per line."
+- "Fix: `additional_apks` and `directories_to_pull` with multiple lines now use every line."
+- "Fix: secret values (`secret_environment_variables`, `proxy_password`) are masked in the logged `ew-cli` command."

@@ -36,6 +36,20 @@ jobs:
           app: minimal.apk
           test: minimal-test.apk
           test_cache: false
+      - emulator-wtf/run_tests:
+          app: minimal.apk
+          test: minimal-test.apk
+          test_cache: false
+          display_name: circleci-orb integration test (test_targets)
+          test_targets: |
+            class MinimalTests
+          outputs_dir: test-targets-results
+          outputs: |
+            summary
+            merged_results_xml
+      - run:
+          name: Check test_targets outputs were downloaded
+          command: ls test-targets-results && test -n "$(find test-targets-results -name '*.xml')"
 workflows:
   test-deploy:
     jobs:

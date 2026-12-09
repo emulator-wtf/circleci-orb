@@ -19,7 +19,9 @@ shards.
 
 A basic example that builds the app and test APKs, runs the tests and stores
 the results in CircleCI. Set the `EW_API_TOKEN` environment variable in your
-project settings or use the `emulator-wtf/configure_credentials` command to avoid storing an API token in CircleCI.
+project settings (or point the `api_token` parameter at a differently named
+variable) or use the `emulator-wtf/configure_credentials` command to avoid
+storing an API token in CircleCI.
 
 ```yaml
 version: 2.1
@@ -77,8 +79,48 @@ Use sharding for faster test execution.
       - emulator-wtf/run_tests:
           app: app/build/outputs/apk/debug/app-debug.apk
           test: app/build/outputs/apk/androidTest/app-debug-androidTest.apk
-          shard-target-runtime: 3m
+          shard_target_runtime: 3m
           outputs_dir: build/test-results
+```
+
+#### Run a subset of tests
+
+Use `test_targets` to run only some of your tests, one target per line. Targets
+are passed to `AndroidJUnitRunner`, see the
+[supported filters](https://developer.android.com/reference/androidx/test/runner/AndroidJUnitRunner#typical-usage).
+
+```yaml
+      - emulator-wtf/run_tests:
+          app: app/build/outputs/apk/debug/app-debug.apk
+          test: app/build/outputs/apk/androidTest/app-debug-androidTest.apk
+          test_targets: |
+            class com.example.LoginTest
+            class com.example.CheckoutTest#testPayment
+            package com.example.smoke
+```
+
+#### Pass secrets to your tests
+
+Use `secret_environment_variables` to pass tokens or passwords to your tests.
+Reference CircleCI environment variables instead of hard-coding values, they're
+expanded at runtime and masked in the logged `ew-cli` command.
+
+```yaml
+      - emulator-wtf/run_tests:
+          app: app/build/outputs/apk/debug/app-debug.apk
+          test: app/build/outputs/apk/androidTest/app-debug-androidTest.apk
+          secret_environment_variables: |
+            backendToken=${BACKEND_TOKEN}
+```
+
+#### Test a library module
+
+Library projects without an application APK can use `library_test` instead of
+`app` and `test`:
+
+```yaml
+      - emulator-wtf/run_tests:
+          library_test: mylib/build/outputs/apk/androidTest/debug/mylib-debug-androidTest.apk
 ```
 
 ## `emulator-wtf/configure_credentials`
