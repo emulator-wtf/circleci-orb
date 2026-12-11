@@ -1,6 +1,7 @@
 description: >
   Run Android instrumentation tests using emulator.wtf.
 parameters:
+  # ew-cli
   cache_version:
     type: string
     default: "1"
@@ -9,80 +10,215 @@ parameters:
     type: string
     default: "1.6.2"
     description: "ew-cli version to use"
+  # Authentication
+  api_token:
+    type: env_var_name
+    default: EW_API_TOKEN
+    description: >-
+      Name of the environment variable holding the api token for emulator.wtf.
+      The configure_credentials command sets EW_API_TOKEN.
+  # File options
   app:
     type: string
-    description: "Path to application apk file"
+    default: ""
+    description: "Application apk file"
   test:
     type: string
-    description: "Path to test apk file"
-  outputs_dir:
-    type: string
-    description: "Location to store test outputs in"
     default: ""
-  devices:
+    description: "Test apk file"
+  library_test:
     type: string
-    description: "Device configurations to use, in the form of model=X,version=Y per line"
     default: ""
-  use_orchestrator:
-    type: boolean
-    description: "Whether to use the Android Test Orchestrator"
-    default: false
-  clear_package_data:
-    type: boolean
-    description: "Whether to clear app data between every test (requires use-orchestrator)"
-    default: false
-  with_coverage:
-    type: boolean
-    description: "Set to true to collect coverage files and save them to outputs-dir"
-    default: false
+    description: "Library test apk file"
   additional_apks:
     type: string
+    default: ""
     description: "Additional apks to install, one per line"
-    default: ""
-  environment_variables:
+  file_cache_ttl:
     type: string
-    description: "Environment variables to pass to AndroidJUnitRunner, comma-separated list of key-value pairs: key=value,key2=value2"
     default: ""
-  num_uniform_shards:
+    description: >-
+      Max time to keep cached files in the backend followed by a unit (d, h, m or s), with the maximum value being 7d
+      and minimum value being 5m (default: 1h)
+  file_cache:
+    type: boolean
+    default: true
+    description: >-
+      Set to false to disable remote file cache.
+      APK and test-data will always be uploaded, even if they were uploaded before.
+  # Test configuration
+  display_name:
+    type: string
+    default: ""
+    description: "Display name for the test run, this is used to identify the test run in the GitHub integration."
+  devices:
+    type: string
+    default: ""
+    description: "Device configurations to use, in the form of model=X,version=Y per line"
+  use_orchestrator:
+    type: boolean
+    default: false
+    description: "Set to true to use the Android Test Orchestrator"
+  test_runner_class:
+    type: string
+    default: ""
+    description: "Instrumentation runner class to use for running tests (default is read from the test apk)"
+  clear_package_data:
+    type: boolean
+    default: false
+    description: "Set to true to clear app data between every test (only works with orchestrator)"
+  num_flaky_test_attempts:
     type: integer
-    description: "Set to a number larger than 1 to randomly split your tests into multiple shards to be executed in parallel"
     default: 0
-  num_shards:
-    type: integer
-    description: "Set to a number larger than 1 to randomly split your tests into multiple shards to be executed in parallel"
-    default: 0
-  num_balanced_shards:
-    type: integer
-    description: 'Set to a number larger than 1 to split your tests into even shards based on historical runtime.'
-    default: 0
-  shard_target_runtime:
+    description: >-
+      Number of times to re-run shards or jobs that had test failures. Repeat attempts will run in parallel.
+      Default: 0.
+  flaky_test_repeat_mode:
     type: string
-    description: 'Target runtime for each shard in minutes, tests will be split into shards targeting this runtime for each shard based on historical data on a best effort basis.'
-    default: "0s"
-  testcase_duration_hint:
-    type: string
-    description: 'Hint for the average runtime for each test case expressed by a number followed by a unit (h, m, s or ms), with the maximum value being 3h and the minimum value being 1ms (default 10s). Useful when historical runtime data is missing for tests alongside with --shard-target-runtime'
-    default: "0s"
-  shard_unit:
-    type: string
-    description: 'Configuration option to control sharding granularity. Can be set to test_classes to shard at the test class level, or test_methods to shard at the test method level. If not specified, ew-cli will use its default behavior.'
     default: ""
-  directories_to_pull:
-    type: string
-    description: "Directories to pull from device and store in outputs-dir, one per line"
-    default: ""
+    description: >-
+      Whether to repeat the whole failed shard (all) or only the failed tests (failed_only) in case of flaky tests.
+      Default: failed_only.
   timeout:
     type: string
     default: ""
-    description: "Timeout for the test run, expressed as a number followed by a unit (h, m, s or ms). If not set, ew-cli will use its default timeout."
+    description: >-
+      Max time until this test run is cancelled, expressed by a number followed by a unit (h, m or s),
+      with the maximum value being 3h and minimum value being 60s.
+      Default: 15m.
   no_output_timeout:
     type: string
     default: ""
     description: "Elapsed time the run step may go without output. Accepts duration strings such as '20m', '1h', '500s'. If not set, uses the timeout parameter value when set, otherwise defaults to '15m'."
+  test_targets:
+    type: string
+    default: ""
+    description: "Test targets to run, one operator-target per line, e.g. class foo.bar.Foobar"
+  environment_variables:
+    type: string
+    default: ""
+    description: >-
+      Environment variables to pass to AndroidJUnitRunner, one per line in the form of key=value
+      (a comma-separated list on a single line also works)
+  secret_environment_variables:
+    type: string
+    default: ""
+    description: >-
+      Secret environment variables to pass to AndroidJUnitRunner, one per line in the form of key=value.
+      Use this for passing tokens, passwords, credentials, etc.
+      Reference CircleCI environment variables instead of hard-coding values, e.g. key=${MY_SECRET}.
   test_cache:
     type: boolean
     default: true
-    description: "Whether to cache the test results"
+    description: "Set to false to disable remote test cache - tests will always re-run, even if they were run before."
+  side_effects:
+    type: boolean
+    default: false
+    description: >-
+      Indicates that the test run has side effects, i.e. it hits external resources and might be a part of a bigger test
+      suite. Adding this flag means that the test will not be automatically retried in case of errors.
+      Default: false.
+  # Test sharding
+  num_balanced_shards:
+    type: integer
+    default: 0
+    description: "Set to a number larger than 1 to split your tests into even shards based on historical runtime."
+  shard_target_runtime:
+    type: string
+    default: "0s"
+    description: >-
+      Target runtime for each shard in minutes, tests will be split into shards targeting this runtime for each shard
+      based on historical data on a best effort basis.
+  testcase_duration_hint:
+    type: string
+    default: "0s"
+    description: >-
+      Hint for the average runtime for each test case expressed by a number followed by a unit (h, m, s or ms),
+      with the maximum value being 3h and the minimum value being 1ms (default 10s).
+      Useful when historical runtime data is missing for tests alongside with `--shard-target-runtime`.
+  num_uniform_shards:
+    type: integer
+    default: 0
+    description: "Set to a number larger than 1 to randomly split your tests into multiple shards."
+  num_shards:
+    type: integer
+    default: 0
+    description: "Set to a number larger than 1 to split your tests into even shards based on test count."
+  shard_unit:
+    type: string
+    default: ""
+    description: 'Configuration option to control sharding granularity. Can be set to test_classes to shard at the test class level, or test_methods to shard at the test method level. If not specified, ew-cli will use its default behavior.'
+  # Test outputs
+  record_video:
+    type: boolean
+    default: true
+    description: "Set to true to record video of the test run"
+  with_coverage:
+    type: boolean
+    default: false
+    description: "Set to true to collect coverage files and save them to outputs_dir"
+  directories_to_pull:
+    type: string
+    default: ""
+    description: "Directories to pull from device and store in outputs_dir, one per line"
+  outputs:
+    type: string
+    default: ""
+    description: >-
+      Comma-separated list to specify what to download to outputs_dir (one per line also works).
+      Defaults to `merged_results_xml,coverage,pulled_dirs`.
+  outputs_dir:
+    type: string
+    default: ""
+    description: "Location to store test outputs in"
+  # Network options (emulator)
+  dns_server:
+    type: string
+    default: ""
+    description: >-
+      DNS server(s) to use for the emulator, one per line. Can specify up to 4 servers.
+      If not specified, the emulator will use default DNS servers.
+  dns_override:
+    type: string
+    default: ""
+    description: >-
+      Hard-code specific hostname-ip combinations, one per line in the form of hostname=ip (e.g. example.com=10.0.0.1).
+  egress_tunnel:
+    type: boolean
+    default: false
+    description: >-
+      Set to true to enable tunneling outgoing internet traffic from the emulator to the job.
+      This will redirect all network traffic as if you were running the emulator within the job.
+  egress_localhost_fwd_ip:
+    type: string
+    default: ""
+    description: >-
+      When using the egress tunnel, make this job's localhost available to the emulator under the specified
+      IP address (should NOT be a public IP, loopback IP or broadcast IP)
+  # Network options (ew-cli)
+  proxy_host:
+    type: string
+    default: ""
+    description: "Configure a proxy host to use for all requests when making emulator.wtf API calls."
+  proxy_port:
+    type: string
+    default: ""
+    description: "Configure a proxy port to use for all requests when making emulator.wtf API calls."
+  proxy_user:
+    type: string
+    default: ""
+    description: "Set the proxy user to use for authentication."
+  proxy_password:
+    type: env_var_name
+    default: EW_PROXY_PASSWORD
+    description: "Name of the environment variable holding the proxy password to use for authentication."
+  # Operation
+  async:
+    type: boolean
+    default: false
+    description: >-
+      Run the test asynchronously, without waiting for the results.
+      This shines when used together with GitHub integration.
 steps:
   # restore the wrapping script and jar cache
   - restore_cache:
@@ -103,24 +239,46 @@ steps:
   - run:
       environment:
         EW_VERSION: <<parameters.version>>
+        API_TOKEN_VAR: <<parameters.api_token>>
         APP_APK: <<parameters.app>>
         TEST_APK: <<parameters.test>>
-        OUTPUTS_DIR: <<parameters.outputs_dir>>
+        LIBRARY_TEST_APK: <<parameters.library_test>>
+        ADDITIONAL_APKS: <<parameters.additional_apks>>
+        FILE_CACHE: <<parameters.file_cache>>
+        FILE_CACHE_TTL: <<parameters.file_cache_ttl>>
+        DISPLAY_NAME: <<parameters.display_name>>
         DEVICES: <<parameters.devices>>
+        TEST_RUNNER_CLASS: <<parameters.test_runner_class>>
         USE_ORCHESTRATOR: <<parameters.use_orchestrator>>
         CLEAR_PACKAGE_DATA: <<parameters.clear_package_data>>
-        WITH_COVERAGE: <<parameters.with_coverage>>
-        ADDITIONAL_APKS: <<parameters.additional_apks>>
+        NUM_FLAKY_TEST_ATTEMPTS: <<parameters.num_flaky_test_attempts>>
+        FLAKY_TEST_REPEAT_MODE: <<parameters.flaky_test_repeat_mode>>
+        TIMEOUT: <<parameters.timeout>>
+        TEST_TARGETS: <<parameters.test_targets>>
         ENVIRONMENT_VARIABLES: <<parameters.environment_variables>>
+        SECRET_ENVIRONMENT_VARIABLES: <<parameters.secret_environment_variables>>
+        TEST_CACHE: <<parameters.test_cache>>
+        SIDE_EFFECTS: <<parameters.side_effects>>
         NUM_BALANCED_SHARDS: <<parameters.num_balanced_shards>>
         SHARD_TARGET_RUNTIME: <<parameters.shard_target_runtime>>
         TESTCASE_DURATION_HINT: <<parameters.testcase_duration_hint>>
         SHARD_UNIT: <<parameters.shard_unit>>
         NUM_UNIFORM_SHARDS: <<parameters.num_uniform_shards>>
         NUM_SHARDS: <<parameters.num_shards>>
+        RECORD_VIDEO: <<parameters.record_video>>
+        WITH_COVERAGE: <<parameters.with_coverage>>
         DIRECTORIES_TO_PULL: <<parameters.directories_to_pull>>
-        TEST_CACHE: <<parameters.test_cache>>
-        TIMEOUT: <<parameters.timeout>>
+        OUTPUTS: <<parameters.outputs>>
+        OUTPUTS_DIR: <<parameters.outputs_dir>>
+        DNS_SERVERS: <<parameters.dns_server>>
+        DNS_OVERRIDES: <<parameters.dns_override>>
+        EGRESS_TUNNEL: <<parameters.egress_tunnel>>
+        EGRESS_LOCALHOST_FWD_IP: <<parameters.egress_localhost_fwd_ip>>
+        PROXY_HOST: <<parameters.proxy_host>>
+        PROXY_PORT: <<parameters.proxy_port>>
+        PROXY_USER: <<parameters.proxy_user>>
+        PROXY_PASSWORD_VAR: <<parameters.proxy_password>>
+        ASYNC: <<parameters.async>>
       name: Run tests with emulator.wtf
       no_output_timeout: <<# parameters.no_output_timeout>><<parameters.no_output_timeout>><</parameters.no_output_timeout>><<^ parameters.no_output_timeout>><<# parameters.timeout>><<parameters.timeout>><</parameters.timeout>><<^ parameters.timeout>>15m<</parameters.timeout>><</parameters.no_output_timeout>>
       command: <<include(scripts/run.sh)>>
