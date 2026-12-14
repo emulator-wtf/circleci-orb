@@ -27,7 +27,7 @@ storing an API token in CircleCI.
 version: 2.1
 
 orbs:
-  emulator-wtf: emulator-wtf/emulator-wtf@0.3.5
+  emulator-wtf: emulator-wtf/emulator-wtf@0.4.0
 
 jobs:
   run-tests:
