@@ -1,7 +1,7 @@
 #!/bin/bash
 EW_BIN="$HOME/.cache/emulator-wtf/ew-cli"
 # orb version, bumped on every release
-ORB_VERSION="0.3.5"
+ORB_VERSION="0.4.0"
 
 # args holds the actual ew-cli invocation, printable_args the same with secrets masked
 args=("$EW_BIN")
